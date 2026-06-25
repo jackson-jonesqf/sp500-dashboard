@@ -1,0 +1,6 @@
+ticker,price,ma20,trend,volatility,sharpe
+SPY,733.58,744.93,Bearish,14.1,0.73
+QQQ,713.65,727.13,Bearish,20.8,1.25
+AAPL,294.3,302.27,Bearish,23.8,0.58
+MSFT,373.94,408.33,Bearish,32.6,-1.63
+GOOGL,346.13,367.79,Bearish,30.8,0.67
