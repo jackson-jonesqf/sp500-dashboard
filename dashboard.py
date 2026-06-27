@@ -17,28 +17,29 @@ DEFAULT_TICKERS = ["SPY", "QQQ", "AAPL", "MSFT", "GOOGL"]
 
 # --- FUNCTIONS ---
 
-@st.cache_data(ttl=3600)  # cache data for 1 hour so it doesn't re-download every refresh
+@st.cache_data(ttl=3600)
 def get_data(tickers, period="6mo"):
     data = yf.download(tickers, period=period, interval="1d", progress=False)
     return data
 
 def get_metrics(closes, ticker):
-    daily_returns = closes[ticker].pct_change().dropna()
-    ma20 = closes[ticker].rolling(window=20).mean()
-    latest = float(closes[ticker].iloc[-1])
-    oldest = float(closes[ticker].iloc[0])
+    series = closes[ticker].dropna()
+    daily_returns = series.pct_change().dropna()
+    ma20 = series.rolling(window=20).mean()
+    latest = float(series.iloc[-1])
+    oldest = float(series.iloc[0])
     change = ((latest - oldest) / oldest) * 100
     volatility = float(daily_returns.std() * np.sqrt(252) * 100)
     daily_rf = RISK_FREE_RATE / 252
     sharpe = float((daily_returns.mean() - daily_rf) / daily_returns.std() * np.sqrt(252))
-    trend = "Bullish 🟢" if latest > float(ma20.iloc[-1]) else "Bearish 🔴"
+    trend = "Bullish 🟢" if latest > float(ma20.dropna().iloc[-1]) else "Bearish 🔴"
     return {
         "latest": latest,
         "change": change,
         "volatility": volatility,
         "sharpe": sharpe,
         "trend": trend,
-        "ma20": float(ma20.iloc[-1]),
+        "ma20": float(ma20.dropna().iloc[-1]),
         "daily_returns": daily_returns
     }
 
@@ -90,9 +91,9 @@ st.subheader("Price History")
 selected_chart = st.selectbox("Select stock for price chart:", selected_tickers)
 
 fig, ax = plt.subplots(figsize=(12, 5))
-ticker_closes = closes[selected_chart]
+ticker_closes = closes[selected_chart].dropna()
 ma20 = ticker_closes.rolling(window=20).mean()
-dates = closes.index
+dates = ticker_closes.index
 
 ax.plot(dates, ticker_closes, label=f"{selected_chart} Price", color="royalblue", linewidth=2)
 ax.plot(dates, ma20, label="20-Day MA", color="orange", linewidth=1.5, linestyle="--")
@@ -157,7 +158,7 @@ st.divider()
 st.subheader("Correlation Matrix")
 
 if len(selected_tickers) > 1:
-    returns = closes.pct_change().dropna()
+    returns = closes.dropna().pct_change().dropna()
     correlation = returns.corr()
 
     fig4, ax4 = plt.subplots(figsize=(8, 6))
